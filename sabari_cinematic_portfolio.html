@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sabari A — A Digital Journey</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Zen+Kaku+Gothic+New:wght@300;400&family=Noto+Serif+JP:wght@200;300&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --ink:#020208;
+  --moonblue:#0d1b3e;
+  --sakura:#f4a0b5;
+  --sakura-deep:#c45c7a;
+  --mist:#e8e0f0;
+  --lantern:#f0a843;
+  --cyan:#7ee8fa;
+  --void:#010105;
+  --fog:rgba(232,224,240,0.06);
+  --gold:#d4a853;
+}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--void);
+  color:var(--mist);
+  font-family:'Cormorant Garamond',serif;
+  overflow-x:hidden;
+  cursor:none;
+}
+#cursor{position:fixed;width:8px;height:8px;background:var(--sakura);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:transform 0.1s;mix-blend-mode:screen;}
+#cursor-ring{position:fixed;width:32px;height:32px;border:1px solid rgba(244,160,181,0.4);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:all 0.15s ease;mix-blend-mode:screen;}
+#world-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+#hero-canvas{position:absolute;inset:0;z-index:1;width:100%!important;height:100%!important;}
+#intro{
+  position:fixed;inset:0;z-index:800;
+  background:#000;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transition:opacity 1.5s ease;
+}
+#intro-petal{font-size:2rem;opacity:0;animation:petalFall 3s ease-in-out 0.5s forwards;color:var(--sakura);filter:drop-shadow(0 0 12px var(--sakura));}
+@keyframes petalFall{0%{opacity:0;transform:translateY(-40px) rotate(-15deg);}40%{opacity:1;}100%{opacity:0.8;transform:translateY(60px) rotate(20deg);}}
+#intro-text{font-family:'Noto Serif JP',serif;font-weight:200;font-size:clamp(0.9rem,2vw,1.1rem);letter-spacing:0.4em;color:rgba(232,224,240,0.6);margin-top:2rem;opacity:0;animation:fadeWords 2s ease 2.5s forwards;}
+@keyframes fadeWords{to{opacity:1;}}
+#intro-sub{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:clamp(1rem,2.5vw,1.3rem);color:rgba(244,160,181,0.8);margin-top:1rem;opacity:0;animation:fadeWords 2s ease 3.5s forwards;}
+#enter-btn{margin-top:3rem;opacity:0;animation:fadeWords 2s ease 4.5s forwards;background:transparent;border:1px solid rgba(244,160,181,0.4);color:var(--sakura);font-family:'Cormorant Garamond',serif;font-size:1rem;letter-spacing:0.3em;padding:0.9rem 2.5rem;cursor:pointer;transition:all 0.4s;}
+#enter-btn:hover{background:rgba(244,160,181,0.08);border-color:var(--sakura);letter-spacing:0.5em;}
+#lantern-nav{position:fixed;right:2rem;top:50%;transform:translateY(-50%);z-index:500;display:flex;flex-direction:column;gap:1.5rem;opacity:0;transition:opacity 1s ease;}
+#lantern-nav.visible{opacity:1;}
+.lantern-dot{width:10px;height:10px;border-radius:50%;background:rgba(244,160,181,0.3);border:1px solid rgba(244,160,181,0.5);cursor:pointer;transition:all 0.3s;position:relative;}
+.lantern-dot::after{content:attr(data-label);position:absolute;right:1.5rem;top:50%;transform:translateY(-50%);font-family:'Noto Serif JP',serif;font-size:0.65rem;color:rgba(244,160,181,0.7);letter-spacing:0.15em;white-space:nowrap;opacity:0;transition:opacity 0.3s;}
+.lantern-dot:hover{background:var(--sakura);box-shadow:0 0 12px var(--sakura);}
+.lantern-dot:hover::after{opacity:1;}
+.lantern-dot.active{background:var(--sakura);box-shadow:0 0 16px var(--sakura);}
+section{position:relative;z-index:10;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+#awakening{background:radial-gradient(ellipse at 30% 60%,rgba(13,27,62,0.9),transparent 60%),radial-gradient(ellipse at 70% 30%,rgba(196,92,122,0.15),transparent 50%),linear-gradient(180deg,#020208 0%,#0a0516 50%,#020208 100%);position:relative;min-height:100vh;display:block;overflow:hidden;}
+.hero-layout{display:grid;grid-template-columns:1fr 1fr;min-height:100vh;position:relative;z-index:2;align-items:stretch;width:100%;}
+.hero-left{padding:0 3rem 0 5rem;display:flex;flex-direction:column;justify-content:center;position:relative;z-index:3;height:100vh;}
+.hero-right{position:relative;height:100vh;display:flex;align-items:center;justify-content:center;}
+.hero-right::before{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;
+  background:linear-gradient(to right,rgba(2,2,8,1) 0%,rgba(2,2,8,0.6) 20%,rgba(2,2,8,0.1) 50%,transparent 75%);}
+.hero-stats-row{display:flex;gap:2rem;margin-top:2rem;flex-wrap:wrap;align-items:flex-start;}
+.h-stat{border-left:1px solid rgba(244,160,181,0.25);padding-left:1.25rem;}
+.h-stat-num{font-size:1.8rem;font-weight:300;color:var(--sakura);line-height:1;}
+.h-stat-label{font-family:'Noto Serif JP',serif;font-weight:200;font-size:0.6rem;letter-spacing:0.2em;color:rgba(232,224,240,0.35);margin-top:0.2rem;}
+.hero-chips{display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:1.5rem;}
+.chip{font-family:'Noto Serif JP',serif;font-size:0.65rem;letter-spacing:0.12em;border:1px solid rgba(244,160,181,0.18);color:rgba(244,160,181,0.6);padding:0.3rem 0.8rem;opacity:0;transform:translateY(10px);transition:all 0.6s ease;}
+.chip.vis{opacity:1;transform:none;}
+.hero-moon{position:absolute;top:10%;right:10%;z-index:10;width:90px;height:90px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#e8e0f0,#b0a8d0 60%,#5a4878);box-shadow:0 0 60px rgba(232,224,240,0.25),0 0 120px rgba(180,160,220,0.1);animation:moonFloat 8s ease-in-out infinite;cursor:pointer;transition:box-shadow 0.4s ease,transform 0.4s ease;}.hero-moon:hover,.hero-moon.lit{box-shadow:0 0 80px rgba(232,224,240,0.9),0 0 160px rgba(200,180,255,0.6),0 0 240px rgba(180,160,220,0.3);transform:scale(1.12);animation:none;}
+@keyframes moonFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-12px);}}
+.hero-fog{position:absolute;bottom:0;left:0;right:0;height:220px;z-index:3;background:linear-gradient(to top,rgba(10,5,22,0.95),rgba(10,5,22,0.4),transparent);pointer-events:none;}
+.hero-mountains{position:absolute;bottom:60px;left:0;right:0;z-index:1;height:200px;pointer-events:none;}
+.scroll-guide{font-family:'Noto Serif JP',serif;font-weight:200;font-size:0.65rem;letter-spacing:0.4em;color:rgba(244,160,181,0.4);animation:pulse 2s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:0.4;}50%{opacity:1;}}
+.scroll-arrow{display:block;width:1px;height:50px;background:linear-gradient(to bottom,var(--sakura),transparent);margin:1rem auto 0;}
+.hero-card{position:absolute;z-index:4;background:rgba(10,5,22,0.55);backdrop-filter:blur(10px);border:1px solid rgba(244,160,181,0.12);padding:1rem 1.4rem;opacity:0;transition:all 1s ease;}
+.hero-card.vis{opacity:1;}
+.hc-label{font-family:'Noto Serif JP',serif;font-size:0.58rem;letter-spacing:0.3em;color:rgba(244,160,181,0.45);margin-bottom:0.4rem;}
+.hc-val{font-size:0.95rem;font-weight:300;color:rgba(232,224,240,0.85);}
+.hc1{bottom:28%;left:2%;animation:cardFloat1 6s ease-in-out infinite;}
+.hc2{top:22%;left:5%;animation:cardFloat2 7s ease-in-out infinite;}
+@keyframes cardFloat1{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}
+@keyframes cardFloat2{0%,100%{transform:translateY(0);}50%{transform:translateY(8px);}}
+
+/* interactive hint */
+.interact-hint{position:absolute;bottom:18%;right:5%;z-index:5;font-family:'Noto Serif JP',serif;font-size:0.6rem;letter-spacing:0.25em;color:rgba(244,160,181,0.35);pointer-events:none;animation:pulse 3s ease-in-out infinite;}
+
+@media(max-width:900px){.hero-layout{grid-template-columns:1fr;}.hero-left{padding:8rem 2rem 3rem;}.hero-right{height:50vh;}}
+#memory-garden{background:radial-gradient(ellipse at 50% 80%,rgba(13,27,62,0.8),transparent 60%),radial-gradient(ellipse at 20% 20%,rgba(196,92,122,0.1),transparent 50%),linear-gradient(180deg,#020208,#060212 50%,#020208);}
+.garden-layout{display:grid;grid-template-columns:1fr 1fr;gap:6rem;align-items:center;max-width:1100px;padding:2rem;}
+.garden-left{position:relative;}
+.garden-scene{position:relative;width:380px;height:480px;border:1px solid rgba(244,160,181,0.08);}
+.garden-scene::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 100%,rgba(196,92,122,0.15),transparent 70%);}
+.tree-svg{width:100%;height:100%;}
+.memory-fragment{position:absolute;background:rgba(13,27,62,0.6);border:1px solid rgba(244,160,181,0.15);padding:1rem 1.5rem;font-style:italic;font-weight:300;font-size:0.85rem;color:rgba(232,224,240,0.7);line-height:1.7;backdrop-filter:blur(4px);opacity:0;transform:translateY(20px);transition:all 0.8s ease;}
+.memory-fragment.vis{opacity:1;transform:none;}
+.frag1{top:20px;left:-30px;width:220px;}
+.frag2{bottom:80px;right:-20px;width:200px;}
+.section-eyebrow{font-family:'Noto Serif JP',serif;font-weight:200;font-size:0.65rem;letter-spacing:0.5em;color:rgba(244,160,181,0.5);margin-bottom:1.5rem;opacity:0;transition:all 0.8s ease;}
+.section-eyebrow.vis{opacity:1;}
+.garden-heading{font-size:clamp(2rem,4vw,3.5rem);font-weight:300;line-height:1.15;letter-spacing:-0.01em;margin-bottom:2rem;opacity:0;transform:translateX(30px);transition:all 1s ease 0.2s;}
+.garden-heading.vis{opacity:1;transform:none;}
+.garden-heading em{color:var(--sakura);font-style:italic;}
+.story-line{font-weight:300;font-size:1.05rem;line-height:1.9;color:rgba(232,224,240,0.65);margin-bottom:1.2rem;opacity:0;transform:translateY(15px);transition:all 0.8s ease;border-left:1px solid rgba(244,160,181,0.2);padding-left:1.5rem;}
+.story-line.vis{opacity:1;transform:none;}
+.vitals{display:flex;gap:2rem;margin-top:2rem;flex-wrap:wrap;}
+.vital{opacity:0;transition:all 0.8s ease;}
+.vital.vis{opacity:1;}
+.vital-num{font-size:2.5rem;font-weight:300;color:var(--sakura);line-height:1;}
+.vital-label{font-family:'Noto Serif JP',serif;font-weight:200;font-size:0.7rem;letter-spacing:0.2em;color:rgba(232,224,240,0.4);margin-top:0.25rem;}
+#forest{background:radial-gradient(ellipse at 50% 50%,rgba(13,27,62,0.7),transparent 70%),linear-gradient(180deg,#020208,#030110 50%,#020208);flex-direction:column;padding:6rem 2rem;}
+.forest-title{font-size:clamp(2rem,5vw,4rem);font-weight:300;text-align:center;margin-bottom:1rem;letter-spacing:-0.01em;opacity:0;transition:all 1s ease;}
+.forest-title.vis{opacity:1;}
+.forest-sub{font-style:italic;color:rgba(232,224,240,0.4);text-align:center;margin-bottom:5rem;font-size:1.1rem;opacity:0;transition:all 1s ease 0.3s;}
+.forest-sub.vis{opacity:1;}
+.skill-constellation{display:flex;flex-wrap:wrap;gap:1.5rem;justify-content:center;max-width:900px;}
+.skill-orb{position:relative;display:flex;align-items:center;gap:0.75rem;padding:1rem 1.75rem;border:1px solid rgba(244,160,181,0.12);background:rgba(13,27,62,0.3);backdrop-filter:blur(8px);cursor:default;transition:all 0.4s ease;opacity:0;transform:scale(0.8);}
+.skill-orb.vis{opacity:1;transform:scale(1);}
+.skill-orb:hover{border-color:rgba(244,160,181,0.5);background:rgba(196,92,122,0.1);transform:scale(1.05) translateY(-3px);box-shadow:0 0 30px rgba(244,160,181,0.1);}
+.orb-glyph{font-size:1.1rem;filter:drop-shadow(0 0 6px var(--sakura));}
+.orb-name{font-family:'Noto Serif JP',serif;font-weight:300;font-size:0.85rem;letter-spacing:0.15em;color:rgba(232,224,240,0.75);}
+.skill-domain{width:100%;text-align:center;font-family:'Noto Serif JP',serif;font-weight:200;font-size:0.65rem;letter-spacing:0.4em;color:rgba(244,160,181,0.35);margin-top:2.5rem;margin-bottom:1rem;opacity:0;transition:all 0.8s ease;}
+.skill-domain.vis{opacity:1;}
+#realms{flex-direction:column;padding:4rem 0 4rem;background:linear-gradient(180deg,#020208,#04010e 50%,#020208);}
+.realms-heading{font-size:clamp(2rem,5vw,4rem);font-weight:300;text-align:center;margin-bottom:0.5rem;opacity:0;transition:all 1s ease;}
+.realms-heading.vis{opacity:1;}
+.realms-poem{font-style:italic;color:rgba(232,224,240,0.35);text-align:center;margin-bottom:2.5rem;font-size:1rem;opacity:0;transition:all 1s ease 0.3s;}
+.realms-poem.vis{opacity:1;}
+.realm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0;max-width:1200px;width:100%;}.realm:last-child:nth-child(3n-1){grid-column:span 2;}.realm:last-child:nth-child(3n+1){grid-column:span 3;}
+.realm{position:relative;padding:3rem 2.5rem;min-height:360px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;cursor:pointer;opacity:0;transform:translateY(30px);transition:all 0.8s ease;border:1px solid rgba(244,160,181,0.06);margin:-1px 0 0 -1px;}
+.realm.vis{opacity:1;transform:none;}
+.realm::before{content:'';position:absolute;inset:0;transition:opacity 0.5s ease;}
+.realm::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,0.85),transparent 60%);}
+.realm:nth-child(1)::before{background:radial-gradient(ellipse at 50% 30%,rgba(196,92,122,0.25),rgba(2,2,8,0.95));}
+.realm:nth-child(2)::before{background:radial-gradient(ellipse at 50% 30%,rgba(126,232,250,0.2),rgba(2,2,8,0.95));}
+.realm:nth-child(3)::before{background:radial-gradient(ellipse at 50% 30%,rgba(240,168,67,0.2),rgba(2,2,8,0.95));}
+.realm:nth-child(4)::before{background:radial-gradient(ellipse at 50% 30%,rgba(212,168,83,0.2),rgba(2,2,8,0.95));}
+.realm:nth-child(5)::before{background:radial-gradient(ellipse at 50% 30%,rgba(126,150,250,0.2),rgba(2,2,8,0.95));}
+.realm:hover::before{opacity:1.4;}
+.realm-inner{position:relative;z-index:2;}
+.realm-symbol{font-size:2rem;margin-bottom:1.5rem;display:block;filter:drop-shadow(0 0 10px currentColor);}
+.realm-era{font-family:'Noto Serif JP',serif;font-weight:200;font-size:0.6rem;letter-spacing:0.4em;color:rgba(244,160,181,0.5);margin-bottom:0.75rem;}
+.realm-name{font-size:1.5rem;font-weight:300;line-height:1.2;margin-bottom:0.75rem;letter-spacing:-0.01em;}
+.realm-story{font-weight:300;font-size:0.85rem;line-height:1.75;color:rgba(232,224,240,0.55);margin-bottom:1.25rem;}
+.realm-tech{display:flex;flex-wrap:wrap;gap:0.4rem;}
+.realm-tag{font-family:'Noto Serif JP',serif;font-weight:200;font-size:0.6rem;letter-spacing:0.12em;padding:0.25rem 0.65rem;border:1px solid rgba(244,160,181,0.15);color:rgba(244,160,181,0.6);}
+.realm-hover-line{position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(to right,transparent,var(--sakura),transparent);transform:scaleX(0);transition:transform 0.5s ease;}
+.realm:hover .realm-hover-line{transform:scaleX(1);}
+#seasons{flex-direction:column;padding:6rem 2rem;background:radial-gradient(ellipse at 50% 50%,rgba(196,92,122,0.05),transparent 60%),linear-gradient(180deg,#020208,#030112 50%,#020208);}
+.seasons-heading{font-size:clamp(2rem,5vw,4rem);font-weight:300;text-align:center;margin-bottom:0.75rem;opacity:0;transition:all 1s ease;}
+.seasons-heading.vis{opacity:1;}
+.seasons-poem{font-style:italic;color:rgba(232,224,240,0.35);text-align:center;margin-bottom:5rem;font-size:1rem;opacity:0;transition:all 1s ease 0.3s;}
+.seasons-poem.vis{opacity:1;}
+.cert-stream{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1px;max-width:1100px;width:100%;}
+.cert-leaf{padding:2.5rem 2rem;border:1px solid rgba(244,160,181,0.06);position:relative;overflow:hidden;opacity:0;transform:translateY(20px);transition:all 0.8s ease;cursor:default;}
+.cert-leaf.vis{opacity:1;transform:none;}
+.cert-leaf::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(to right,transparent,var(--sakura),transparent);transform:scaleX(0);transition:transform 0.5s ease;}
+.cert-leaf:hover::before{transform:scaleX(1);}
+.cert-glyph{font-size:1.5rem;margin-bottom:1rem;display:block;}
+.cert-name{font-size:1.05rem;font-weight:300;margin-bottom:0.5rem;line-height:1.4;}
+.cert-detail{font-size:0.8rem;font-weight:300;color:rgba(232,224,240,0.4);line-height:1.6;font-style:italic;}
+#final-tree{flex-direction:column;text-align:center;background:radial-gradient(ellipse at 50% 80%,rgba(196,92,122,0.12),transparent 60%),radial-gradient(ellipse at 50% 20%,rgba(13,27,62,0.6),transparent 60%),linear-gradient(180deg,#020208,#040116 50%,#020208);padding:6rem 2rem;}
+.tree-glow{font-size:6rem;filter:drop-shadow(0 0 40px rgba(244,160,181,0.6));animation:treePulse 4s ease-in-out infinite;margin-bottom:3rem;opacity:0;transition:all 1.5s ease;}
+.tree-glow.vis{opacity:1;}
+@keyframes treePulse{0%,100%{filter:drop-shadow(0 0 40px rgba(244,160,181,0.4));}50%{filter:drop-shadow(0 0 80px rgba(244,160,181,0.8));}}
+.final-title{font-size:clamp(2rem,5vw,4rem);font-weight:300;margin-bottom:1.5rem;line-height:1.1;opacity:0;transition:all 1s ease 0.3s;}
+.final-title.vis{opacity:1;}
+.final-poem{font-style:italic;color:rgba(232,224,240,0.45);max-width:500px;margin:0 auto 3rem;line-height:1.9;font-size:1.1rem;opacity:0;transition:all 1s ease 0.5s;}
+.final-poem.vis{opacity:1;}
+.contact-runes{display:flex;flex-wrap:wrap;gap:1.5rem;justify-content:center;margin-bottom:4rem;opacity:0;transition:all 1s ease 0.7s;}
+.contact-runes.vis{opacity:1;}
+.rune-link{display:flex;align-items:center;gap:0.6rem;padding:0.85rem 2rem;border:1px solid rgba(244,160,181,0.2);color:rgba(232,224,240,0.7);text-decoration:none;font-size:0.9rem;letter-spacing:0.15em;font-family:'Noto Serif JP',serif;font-weight:300;transition:all 0.4s ease;background:rgba(13,27,62,0.2);backdrop-filter:blur(4px);}
+.rune-link:hover{border-color:var(--sakura);color:var(--sakura);background:rgba(196,92,122,0.08);box-shadow:0 0 20px rgba(244,160,181,0.1);letter-spacing:0.25em;}
+.closing-line{font-family:'Noto Serif JP',serif;font-weight:200;font-size:0.75rem;letter-spacing:0.5em;color:rgba(244,160,181,0.35);opacity:0;transition:all 1s ease 1s;}
+.closing-line.vis{opacity:1;}
+.petal{position:fixed;pointer-events:none;z-index:5;font-size:0.8rem;color:var(--sakura);opacity:0;animation:petalDrift linear infinite;filter:drop-shadow(0 0 4px rgba(244,160,181,0.5));}
+@keyframes petalDrift{0%{opacity:0;transform:translateY(-20px) rotate(0deg);}10%{opacity:0.7;}90%{opacity:0.3;}100%{opacity:0;transform:translateY(110vh) rotate(360deg) translateX(80px);}}
+.scene-divider{height:1px;background:linear-gradient(to right,transparent,rgba(244,160,181,0.2),transparent);position:relative;z-index:10;}
+@media(max-width:768px){.garden-layout{grid-template-columns:1fr;gap:3rem;}.garden-scene{width:100%;height:300px;}.frag1,.frag2{display:none;}.realm-grid{grid-template-columns:1fr;}}
+/* chapter/hero text classes that were missing */
+.chapter-label{font-family:'Noto Serif JP',serif;font-weight:200;font-size:0.65rem;letter-spacing:0.5em;color:rgba(244,160,181,0.45);margin-bottom:1.5rem;}
+.hero-title{font-size:clamp(3rem,7vw,6rem);font-weight:300;line-height:1;letter-spacing:-0.02em;margin-bottom:0.75rem;}
+.hero-kanji{font-family:'Noto Serif JP',serif;font-weight:200;font-size:0.8rem;letter-spacing:0.4em;color:rgba(244,160,181,0.5);margin-bottom:1.5rem;}
+.hero-subtitle{font-weight:300;font-size:1.05rem;line-height:1.8;color:rgba(232,224,240,0.55);max-width:400px;}
+</style>
+</head>
+<body>
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<canvas id="world-canvas"></canvas>
+
+<div id="intro">
+  <div id="intro-petal">🌸</div>
+  <div id="intro-text">さくら · 夢 · 未来</div>
+  <div id="intro-sub">"Every journey begins with a single step."</div>
+  <button id="enter-btn" onclick="enterWorld()">ENTER THE WORLD →</button>
+</div>
+
+<nav id="lantern-nav">
+  <div class="lantern-dot active" data-label="Awakening" onclick="scrollTo('#awakening')"></div>
+  <div class="lantern-dot" data-label="Memory Garden" onclick="scrollTo('#memory-garden')"></div>
+  <div class="lantern-dot" data-label="Forest" onclick="scrollTo('#forest')"></div>
+  <div class="lantern-dot" data-label="Realms" onclick="scrollTo('#realms')"></div>
+  <div class="lantern-dot" data-label="Seasons" onclick="scrollTo('#seasons')"></div>
+  <div class="lantern-dot" data-label="Final Tree" onclick="scrollTo('#final-tree')"></div>
+</nav>
+
+<!-- AWAKENING -->
+<section id="awakening">
+
+  <!-- mountains WITHOUT gate -->
+  <div class="hero-mountains">
+    <svg viewBox="0 0 1400 200" preserveAspectRatio="none" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M0 200 L0 140 Q100 60 200 120 Q300 180 400 80 Q500 0 600 60 Q700 120 800 40 Q900 0 1000 70 Q1100 140 1200 60 Q1300 0 1400 80 L1400 200 Z" fill="#0a0516" opacity="0.9"/>
+      <path d="M0 200 L0 160 Q150 100 280 150 Q400 190 500 120 Q620 50 720 110 Q820 170 950 100 Q1060 40 1200 120 Q1300 170 1400 130 L1400 200 Z" fill="#060210" opacity="0.95"/>
+    </svg>
+  </div>
+
+  <div class="hero-fog"></div>
+
+  <div class="hero-layout">
+    <div class="hero-left">
+      <div class="chapter-label">第一章 — The Awakening</div>
+      <h1 class="hero-title">Sabari A</h1>
+      <div class="hero-kanji">さから · 桜 · 創造者</div>
+      <p class="hero-subtitle">A traveler at the intersection of code and dream,<br/>building worlds where technology and poetry coexist.</p>
+      <div class="hero-chips">
+        <span class="chip">Web Engineering</span>
+        <span class="chip">Agentic AI</span>
+        <span class="chip">IoT & Embedded</span>
+        <span class="chip">PCB Design</span>
+        <span class="chip">LoRaWAN</span>
+        <span class="chip">Multi-Agent Systems</span>
+        <span class="chip">Hackathon Finalist</span>
+        <span class="chip">ECE · Salem</span>
+      </div>
+      <div class="hero-stats-row">
+        <div class="h-stat"><div class="h-stat-num">8.33</div><div class="h-stat-label">CGPA</div></div>
+        <div class="h-stat"><div class="h-stat-num">5+</div><div class="h-stat-label">Projects</div></div>
+        <div class="h-stat"><div class="h-stat-num">🏆</div><div class="h-stat-label">National Finalist</div></div>
+      </div>
+      <div style="margin-top:3rem;">
+        <div class="scroll-guide">続ける · continue</div>
+        <span class="scroll-arrow"></span>
+      </div>
+    </div>
+
+    <div class="hero-right">
+      <canvas id="hero-canvas"></canvas>
+      <div class="hero-moon"></div>
+      <div class="hero-card hc1"><div class="hc-label">CURRENT QUEST</div><div class="hc-val">CodePulse — AI Auto-Healer</div></div>
+      <div class="hero-card hc2"><div class="hc-label">DOMAIN</div><div class="hc-val">Web · AI · IoT</div></div>
+      <div class="interact-hint">drag · rotate · explore</div>
+    </div>
+  </div>
+</section>
+
+<div class="scene-divider"></div>
+
+<!-- MEMORY GARDEN -->
+<section id="memory-garden">
+  <div class="garden-layout">
+    <div class="garden-left">
+      <div class="garden-scene">
+        <svg class="tree-svg" viewBox="0 0 380 480" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="bloomGrad" cx="50%" cy="30%" r="50%">
+              <stop offset="0%" stop-color="#f4a0b5" stop-opacity="0.8"/>
+              <stop offset="60%" stop-color="#c45c7a" stop-opacity="0.4"/>
+              <stop offset="100%" stop-color="transparent"/>
+            </radialGradient>
+            <filter id="softglow"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <path d="M180 480 L175 380 Q170 320 165 280 Q160 240 168 200 L188 200 Q196 240 190 280 Q185 320 182 380 Z" fill="#3a2030" opacity="0.8"/>
+          <path d="M168 200 Q155 180 148 160 Q142 140 148 130 L155 135 Q150 148 158 168 Q165 185 175 198Z" fill="#3a2030" opacity="0.6"/>
+          <path d="M188 200 Q205 175 212 155 Q218 135 210 125 L204 132 Q210 148 200 170 Q192 188 183 200Z" fill="#3a2030" opacity="0.6"/>
+          <ellipse cx="168" cy="130" rx="55" ry="45" fill="url(#bloomGrad)" filter="url(#softglow)"/>
+          <ellipse cx="210" cy="120" rx="50" ry="42" fill="url(#bloomGrad)" filter="url(#softglow)" opacity="0.9"/>
+          <ellipse cx="190" cy="95" rx="65" ry="55" fill="url(#bloomGrad)" filter="url(#softglow)" opacity="0.85"/>
+          <ellipse cx="145" cy="105" rx="40" ry="35" fill="#f4a0b5" opacity="0.3"/>
+          <ellipse cx="230" cy="110" rx="38" ry="30" fill="#f4a0b5" opacity="0.25"/>
+          <text x="120" y="200" font-size="10" fill="#f4a0b5" opacity="0.7" transform="rotate(-15,120,200)">✿</text>
+          <text x="240" y="190" font-size="8" fill="#f4a0b5" opacity="0.5" transform="rotate(20,240,190)">✿</text>
+          <text x="155" y="250" font-size="7" fill="#f4a0b5" opacity="0.4">✿</text>
+          <text x="210" y="280" font-size="9" fill="#f4a0b5" opacity="0.35">✿</text>
+          <ellipse cx="190" cy="460" rx="120" ry="15" fill="#0d1b3e" opacity="0.6"/>
+          <ellipse cx="190" cy="460" rx="80" ry="8" fill="#c45c7a" opacity="0.08"/>
+          <rect x="280" y="280" width="20" height="28" rx="4" fill="#f0a843" opacity="0.7" filter="url(#softglow)"/>
+          <rect x="288" y="270" width="4" height="12" fill="#c45c7a" opacity="0.5"/>
+          <ellipse cx="290" cy="308" rx="10" ry="4" fill="#f0a843" opacity="0.3"/>
+          <path d="M140 480 Q170 440 185 400 Q195 380 190 370" stroke="#c45c7a" stroke-width="1" stroke-dasharray="4 4" opacity="0.3" fill="none"/>
+        </svg>
+        <div class="memory-fragment frag1">"Salem grew a coder with dreams woven in circuit boards and cherry light."</div>
+        <div class="memory-fragment frag2">"The machines spoke first. Then the poetry arrived."</div>
+      </div>
+    </div>
+    <div class="garden-right">
+      <div class="section-eyebrow">第二章 — The Memory Garden</div>
+      <h2 class="garden-heading">Where memory<br/>meets <em>creation</em></h2>
+      <p class="story-line">A 2nd-year Electronics & Communication Engineering student at Sona College of Technology, Salem — with a CGPA that floats at 8.33, and a curiosity that refuses to stay still.</p>
+      <p class="story-line">I build at the edges: where web interfaces speak to embedded hardware, where agentic AI thinks through problems autonomously, where IoT breathes sensor data into understanding.</p>
+      <p class="story-line">A peer tutor, a national hackathon finalist, a LoRaWAN enthusiast — and always, a learner walking deeper into the forest.</p>
+      <div class="vitals">
+        <div class="vital"><div class="vital-num">8.33</div><div class="vital-label">CGPA / 10.00</div></div>
+        <div class="vital" style="transition-delay:0.2s"><div class="vital-num">5+</div><div class="vital-label">Hackathon Quests</div></div>
+        <div class="vital" style="transition-delay:0.4s"><div class="vital-num">🏆</div><div class="vital-label">National Finalist</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="scene-divider"></div>
+
+<!-- FOREST -->
+<section id="forest">
+  <div class="section-eyebrow" style="text-align:center;display:block;">第三章</div>
+  <h2 class="forest-title">The <em style="color:var(--sakura);">Forest</em> of Knowledge</h2>
+  <p class="forest-sub">"Spirits of technology live within these ancient trees."</p>
+  <div class="skill-constellation">
+    <div class="skill-domain">— Programming Languages —</div>
+    <div class="skill-orb"><span class="orb-glyph">🐍</span><span class="orb-name">Python</span></div>
+    <div class="skill-orb"><span class="orb-glyph">⚡</span><span class="orb-name">C</span></div>
+    <div class="skill-orb"><span class="orb-glyph">∞</span><span class="orb-name">C++</span></div>
+    <div class="skill-orb"><span class="orb-glyph">🗄</span><span class="orb-name">SQL</span></div>
+    <div class="skill-domain">— Web Spirits —</div>
+    <div class="skill-orb"><span class="orb-glyph">🌐</span><span class="orb-name">HTML5</span></div>
+    <div class="skill-orb"><span class="orb-glyph">🎨</span><span class="orb-name">CSS3</span></div>
+    <div class="skill-orb"><span class="orb-glyph">✦</span><span class="orb-name">JavaScript</span></div>
+    <div class="skill-orb"><span class="orb-glyph">🔺</span><span class="orb-name">Angular</span></div>
+    <div class="skill-domain">— Embedded & IoT Spirits —</div>
+    <div class="skill-orb"><span class="orb-glyph">📡</span><span class="orb-name">ESP32</span></div>
+    <div class="skill-orb"><span class="orb-glyph">⚙️</span><span class="orb-name">Arduino IDE</span></div>
+    <div class="skill-orb"><span class="orb-glyph">🔌</span><span class="orb-name">PCB Design</span></div>
+    <div class="skill-orb"><span class="orb-glyph">🌊</span><span class="orb-name">LoRaWAN</span></div>
+    <div class="skill-domain">— AI & Intelligence —</div>
+    <div class="skill-orb"><span class="orb-glyph">🧠</span><span class="orb-name">Gemini 2.5 Pro API</span></div>
+    <div class="skill-orb"><span class="orb-glyph">🕸</span><span class="orb-name">Agentic AI</span></div>
+    <div class="skill-orb"><span class="orb-glyph">🤖</span><span class="orb-name">Multi-Agent Systems</span></div>
+    <div class="skill-domain">— Tools of the Forge —</div>
+    <div class="skill-orb"><span class="orb-glyph">🌿</span><span class="orb-name">Git & GitHub</span></div>
+    <div class="skill-orb"><span class="orb-glyph">☁️</span><span class="orb-name">Google Cloud</span></div>
+    <div class="skill-orb"><span class="orb-glyph">🗡</span><span class="orb-name">VS Code</span></div>
+  </div>
+</section>
+
+<div class="scene-divider"></div>
+
+<!-- REALMS -->
+<section id="realms">
+  <div class="section-eyebrow" style="text-align:center;display:block;">第四章</div>
+  <h2 class="realms-heading">Realms of <em style="color:var(--sakura);">Creation</em></h2>
+  <p class="realms-poem">"Each creation is a universe that once lived only in dreams."</p>
+  <div class="realm-grid">
+    <div class="realm"><div class="realm-hover-line"></div><div class="realm-inner"><span class="realm-symbol" style="color:var(--sakura);">⛩</span><div class="realm-era">2026 · International Hackathon · Google Cloud</div><h3 class="realm-name">CodePulse</h3><p class="realm-story">An agentic AI that watches over running systems, feels their errors, diagnoses the wounds, and writes the cure — autonomously.</p><div class="realm-tech"><span class="realm-tag">Gemini 2.5 Pro</span><span class="realm-tag">Agentic AI</span><span class="realm-tag">Flask</span><span class="realm-tag">Node.js</span></div></div></div>
+    <div class="realm"><div class="realm-hover-line"></div><div class="realm-inner"><span class="realm-symbol" style="color:var(--cyan);">🌊</span><div class="realm-era">Jan 2026 · National Finalist · CMR College</div><h3 class="realm-name">SafeX</h3><p class="realm-story">A guardian embedded in heavy vehicles — reading the road through ultrasonic eyes, warning before the unseen danger strikes.</p><div class="realm-tech"><span class="realm-tag">ESP32</span><span class="realm-tag">Arduino</span><span class="realm-tag">Ultrasonic</span><span class="realm-tag">C++</span></div></div></div>
+    <div class="realm"><div class="realm-hover-line"></div><div class="realm-inner"><span class="realm-symbol" style="color:var(--lantern);">🔮</span><div class="realm-era">Feb 2026 · Personal Realm · Ongoing</div><h3 class="realm-name">Sentinel AI</h3><p class="realm-story">Six AI minds guard the network's borders. When threats emerge, ghost cells materialize to neutralize — invisible, intelligent defense.</p><div class="realm-tech"><span class="realm-tag">Python</span><span class="realm-tag">Multi-Agent</span><span class="realm-tag">Network Security</span></div></div></div>
+    <div class="realm"><div class="realm-hover-line"></div><div class="realm-inner"><span class="realm-symbol" style="color:var(--gold);">🌸</span><div class="realm-era">Apr 2025 · Sonnathon Hackathon</div><h3 class="realm-name">HealthNest</h3><p class="realm-story">Medical memories preserved digitally. Health vitals seen, not just measured. Hospitals located when minutes matter most.</p><div class="realm-tech"><span class="realm-tag">AI APIs</span><span class="realm-tag">Maps</span><span class="realm-tag">Web</span></div></div></div>
+    <div class="realm"><div class="realm-hover-line"></div><div class="realm-inner"><span class="realm-symbol" style="color:#7b9fff;">👁</span><div class="realm-era">Sep 2025 · Smart India Hackathon 2025</div><h3 class="realm-name">Smart Attendance</h3><p class="realm-story">No ghost students. Geo-fencing walls surround the classroom. Faces verified. Presence confirmed — twice per session.</p><div class="realm-tech"><span class="realm-tag">Python</span><span class="realm-tag">OpenCV</span><span class="realm-tag">Geo-fencing</span></div></div></div>
+  </div>
+</section>
+
+<div class="scene-divider"></div>
+
+<!-- SEASONS -->
+<section id="seasons">
+  <div class="section-eyebrow" style="text-align:center;display:block;">第五章</div>
+  <h2 class="seasons-heading">The <em style="color:var(--sakura);">Seasons</em> of Growth</h2>
+  <p class="seasons-poem">"Every petal that falls is a lesson learned."</p>
+  <div class="cert-stream">
+    <div class="cert-leaf"><span class="cert-glyph">🏅</span><h4 class="cert-name">Industrial IoT 4.0</h4><p class="cert-detail">NPTEL National Platform · Elite + Silver Badge · Score: 75%</p></div>
+    <div class="cert-leaf"><span class="cert-glyph">🌐</span><h4 class="cert-name">Infosys Springboard</h4><p class="cert-detail">SQL · Computer Networking · Web Technology</p></div>
+    <div class="cert-leaf"><span class="cert-glyph">⚡</span><h4 class="cert-name">PCB Design Workshop</h4><p class="cert-detail">Sunshiv Electronics · Mar 2025</p></div>
+    <div class="cert-leaf"><span class="cert-glyph">📡</span><h4 class="cert-name">LoRaWAN Technology</h4><p class="cert-detail">Enthu Technology · Mar 2026</p></div>
+    <div class="cert-leaf"><span class="cert-glyph">🚀</span><h4 class="cert-name">Startup Spark Boot Camp</h4><p class="cert-detail">IEEE Accreditation · Mar 2026</p></div>
+    <div class="cert-leaf"><span class="cert-glyph">📜</span><h4 class="cert-name">Peer Tutor — Probability</h4><p class="cert-detail">Sona College of Technology · Certified</p></div>
+  </div>
+</section>
+
+<div class="scene-divider"></div>
+
+<!-- FINAL TREE -->
+<section id="final-tree">
+  <div class="tree-glow">🌸</div>
+  <div class="section-eyebrow" style="display:block;text-align:center;">第六章 · The Final Tree</div>
+  <h2 class="final-title">Where all paths<br/><em style="color:var(--sakura);">converge</em></h2>
+  <p class="final-poem">The petals still fall. The lanterns still float.<br/>The journey — continues.</p>
+  <div class="contact-runes">
+    <a href="mailto:sabari.a.webdev@gmail.com" class="rune-link"><span>✉</span> sabari.a.webdev@gmail.com</a>
+    <a href="https://github.com/sabari-a" target="_blank" class="rune-link"><span>◈</span> github.com/sabari-a</a>
+    <a href="https://linkedin.com/in/sabari-a" target="_blank" class="rune-link"><span>◇</span> linkedin.com/in/sabari-a</a>
+    <a href="tel:+916385880895" class="rune-link"><span>◉</span> +91 63858 80895</a>
+  </div>
+  <div class="closing-line">Salem, Tamil Nadu · 2026 · 旅は続く</div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// CURSOR
+const cursor=document.getElementById('cursor'),ring=document.getElementById('cursor-ring');
+let mx=0,my=0;
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX;my=e.clientY;
+  cursor.style.left=mx+'px';cursor.style.top=my+'px';
+  setTimeout(()=>{ring.style.left=mx+'px';ring.style.top=my+'px';},80);
+});
+
+// INTRO
+function enterWorld(){
+  const intro=document.getElementById('intro');
+  intro.style.opacity='0';
+  setTimeout(()=>{
+    intro.style.display='none';
+    document.getElementById('lantern-nav').classList.add('visible');
+    spawnPetals();
+    initBgCanvas();
+    initHeroTree();
+    document.querySelectorAll('.hero-card').forEach(c=>c.classList.add('vis'));
+    document.querySelectorAll('.chip').forEach((c,i)=>{setTimeout(()=>c.classList.add('vis'),600+i*80);});
+  },1500);
+}
+
+// BG PARTICLES
+function initBgCanvas(){
+  const canvas=document.getElementById('world-canvas');
+  const ctx=canvas.getContext('2d');
+  canvas.width=window.innerWidth;canvas.height=window.innerHeight;
+  window.addEventListener('resize',()=>{canvas.width=window.innerWidth;canvas.height=window.innerHeight;});
+  const particles=Array.from({length:80},()=>({
+    x:Math.random()*canvas.width,y:Math.random()*canvas.height,
+    r:Math.random()*1.5+0.3,vx:(Math.random()-0.5)*0.3,
+    vy:-Math.random()*0.4-0.1,alpha:Math.random()*0.5+0.1,
+    color:Math.random()>0.5?'244,160,181':'126,232,250'
+  }));
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    particles.forEach(p=>{
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(${p.color},${p.alpha})`;ctx.fill();
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.y<-5){p.y=canvas.height+5;p.x=Math.random()*canvas.width;}
+      if(p.x<0)p.x=canvas.width;if(p.x>canvas.width)p.x=0;
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+// ====== HIGH QUALITY 3D CHERRY BLOSSOM TREE ======
+function initHeroTree(){
+  const canvas=document.getElementById('hero-canvas');
+  const heroRight=document.querySelector('.hero-right');
+
+  function resize(){
+    const W=heroRight.offsetWidth,H=heroRight.offsetHeight;
+    canvas.width=W;canvas.height=H;
+    if(renderer){renderer.setSize(W,H);camera.aspect=W/H;camera.updateProjectionMatrix();}
+  }
+
+  const W=heroRight.offsetWidth,H=heroRight.offsetHeight;
+  canvas.width=W;canvas.height=H;
+  canvas.style.pointerEvents='auto';
+
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  renderer.setSize(W,H);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setClearColor(0x000000,0);
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+
+  const scene=new THREE.Scene();
+  scene.fog=new THREE.FogExp2(0x04011a,0.014);
+
+  const camera=new THREE.PerspectiveCamera(50,W/H,0.1,300);
+  camera.position.set(0,6,16);
+  camera.lookAt(0,5,0);
+
+  window.addEventListener('resize',resize);
+
+  // LIGHTING — rich multi-source
+  scene.add(new THREE.AmbientLight(0x1a0d2e,1.4));
+
+  const moon=new THREE.DirectionalLight(0xd4c8f0,2.2);
+  moon.position.set(-8,18,10);
+  moon.castShadow=true;
+  moon.shadow.mapSize.width=2048;moon.shadow.mapSize.height=2048;
+  moon.shadow.camera.near=0.5;moon.shadow.camera.far=60;
+  moon.shadow.camera.left=-15;moon.shadow.camera.right=15;
+  moon.shadow.camera.top=15;moon.shadow.camera.bottom=-15;
+  scene.add(moon);
+
+  const sakuraGlow=new THREE.PointLight(0xf4a0b5,3.5,25);
+  sakuraGlow.position.set(0,10,3);scene.add(sakuraGlow);
+
+  const warmFill=new THREE.PointLight(0xf0a843,2,12);
+  warmFill.position.set(4,2,4);scene.add(warmFill);
+
+  const coolFill=new THREE.PointLight(0x7ee8fa,1.5,14);
+  coolFill.position.set(-5,4,2);scene.add(coolFill);
+
+  const groundBounce=new THREE.PointLight(0x0d1b4a,2,10);
+  groundBounce.position.set(0,-1,2);scene.add(groundBounce);
+
+  // STARS
+  const starGeo=new THREE.BufferGeometry();
+  const starCount=320;
+  const starPos=new Float32Array(starCount*3);
+  for(let i=0;i<starCount;i++){
+    starPos[i*3]=(Math.random()-0.5)*120;
+    starPos[i*3+1]=8+Math.random()*50;
+    starPos[i*3+2]=(Math.random()-0.5)*80-5;
+  }
+  starGeo.setAttribute('position',new THREE.BufferAttribute(starPos,3));
+  const starMat=new THREE.PointsMaterial({color:0xffffff,size:0.12,transparent:true,opacity:0.85,sizeAttenuation:true});
+  const stars=new THREE.Points(starGeo,starMat);
+  scene.add(stars);
+
+
+  // GROUND with subtle grid lines feel
+  const groundGeo=new THREE.PlaneGeometry(60,60,1,1);
+  const groundMat=new THREE.MeshStandardMaterial({color:0x080414,roughness:0.98,metalness:0.05});
+  const ground=new THREE.Mesh(groundGeo,groundMat);
+  ground.rotation.x=-Math.PI/2;ground.position.y=-0.05;ground.receiveShadow=true;scene.add(ground);
+
+  // WATER POOL — reflective
+  const poolGeo=new THREE.CircleGeometry(3.5,64);
+  const poolMat=new THREE.MeshStandardMaterial({
+    color:0x0d1b4a,roughness:0.0,metalness:0.95,
+    transparent:true,opacity:0.82,envMapIntensity:1
+  });
+  const pool=new THREE.Mesh(poolGeo,poolMat);
+  pool.rotation.x=-Math.PI/2;pool.position.set(0,0.01,4.5);scene.add(pool);
+  // pool rim
+  const rimM=new THREE.MeshStandardMaterial({color:0x3a2850,roughness:0.8});
+  const rim2=new THREE.Mesh(new THREE.RingGeometry(3.5,3.85,64),rimM);
+  rim2.rotation.x=-Math.PI/2;rim2.position.set(0,0.02,4.5);scene.add(rim2);
+
+  // STONE PATH
+  const stoneMat=new THREE.MeshStandardMaterial({color:0x221530,roughness:0.92});
+  for(let i=0;i<10;i++){
+    const s=new THREE.Mesh(new THREE.BoxGeometry(0.65+Math.random()*0.4,0.08,0.45+Math.random()*0.3),stoneMat);
+    s.position.set((Math.random()-0.5)*0.7,0,-3+i*1.1);
+    s.rotation.y=(Math.random()-0.5)*0.35;
+    s.receiveShadow=true;scene.add(s);
+  }
+
+  // LANTERNS
+  function makeLantern(x,h,z,bright=0.8){
+    const g=new THREE.Group();
+    const postM=new THREE.MeshStandardMaterial({color:0x1a0d18,roughness:0.85});
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.05,h,8),postM);
+    post.position.y=h/2;g.add(post);
+    const bodyM=new THREE.MeshStandardMaterial({color:0xf0a843,emissive:0xf0a843,emissiveIntensity:bright,transparent:true,opacity:0.9});
+    const body=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.55,0.4),bodyM);
+    body.position.y=h;g.add(body);
+    const capM=new THREE.MeshStandardMaterial({color:0x150a0d});
+    const cap=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.22,0.14,8),capM);
+    cap.position.y=h+0.35;g.add(cap);
+    const pl=new THREE.PointLight(0xf0a843,2.5,5);
+    pl.position.y=h;g.add(pl);
+    g.userData.light=pl;g.userData.phase=Math.random()*Math.PI*2;
+    g.position.set(x,0,z);scene.add(g);
+    return g;
+  }
+  const lanterns=[makeLantern(4.5,2.2,0.5),makeLantern(-4,2.5,-0.8),makeLantern(3.2,1.8,3),makeLantern(-3.5,1.6,2.5)];
+
+  // ====== FRACTAL BRANCH SYSTEM ======
+  const branchMat=new THREE.MeshStandardMaterial({color:0x2a1025,roughness:0.88,metalness:0.04});
+  const darkBranchMat=new THREE.MeshStandardMaterial({color:0x1a0818,roughness:0.92,metalness:0.02});
+
+  function makeBranch(x,y,z,dx,dy,dz,len,radius,depth,rng){
+    if(depth<0||len<0.1||radius<0.012)return;
+    const segs=Math.max(5,depth+3);
+    const pts=[];
+    for(let i=0;i<=segs;i++){
+      const t=i/segs;
+      const bend=Math.sin(t*Math.PI)*0.12;
+      pts.push(new THREE.Vector3(
+        x+dx*len*t+rng()*0.06*t,
+        y+dy*len*t+bend*0.5,
+        z+dz*len*t+rng()*0.06*t
+      ));
+    }
+    const curve=new THREE.CatmullRomCurve3(pts);
+    const geo=new THREE.TubeGeometry(curve,segs,radius,depth>1?7:5,false);
+    const mat=depth>2?branchMat:darkBranchMat;
+    const mesh=new THREE.Mesh(geo,mat);
+    mesh.castShadow=true;mesh.receiveShadow=true;
+    scene.add(mesh);
+
+    const ex=x+dx*len,ey=y+dy*len,ez=z+dz*len;
+
+    if(depth<=1){
+      addBlossomCluster(ex,ey,ez,radius*10,depth===0?20:14);
+    }
+    if(depth===2&&Math.random()>0.4){
+      addBlossomCluster(ex,ey,ez,radius*6,10);
+    }
+
+    const splits=depth>=3?3:2;
+    for(let i=0;i<splits;i++){
+      const baseAngle=(i/splits)*Math.PI*2+rng()*0.6;
+      const spread=0.5+rng()*0.3;
+      let ndx=Math.sin(baseAngle)*spread;
+      let ndy=dy*0.78+0.12+rng()*0.18;
+      let ndz=Math.cos(baseAngle)*spread;
+      const mag=Math.sqrt(ndx*ndx+ndy*ndy+ndz*ndz);
+      makeBranch(ex,ey,ez,ndx/mag,ndy/mag,ndz/mag,
+        len*(0.58+rng()*0.18),radius*0.60,depth-1,rng);
+    }
+  }
+
+  // BLOSSOM COLORS & CLUSTER — defined before makeBranch
+  const blossomColors=[0xf9c0d0,0xf4a0b5,0xed8aa8,0xfce4ec,0xf8bbd0,0xffdde6,0xffaac8];
+
+  function addBlossomCluster(x,y,z,sz,count){
+    for(let i=0;i<count;i++){
+      const ci=Math.floor(Math.random()*blossomColors.length);
+      // Use ellipsoid for petal
+      const gw=sz*(0.07+Math.random()*0.07);
+      const gh=sz*(0.04+Math.random()*0.04);
+      const geo=new THREE.SphereGeometry(1,5,4);
+      geo.applyMatrix4(new THREE.Matrix4().makeScale(gw,gh,gw*0.6));
+      const mat=new THREE.MeshStandardMaterial({
+        color:blossomColors[ci],emissive:blossomColors[ci],
+        emissiveIntensity:0.12+Math.random()*0.1,roughness:0.6
+      });
+      const b=new THREE.Mesh(geo,mat);
+      b.position.set(
+        x+(Math.random()-0.5)*sz*0.7,
+        y+(Math.random()-0.5)*sz*0.45,
+        z+(Math.random()-0.5)*sz*0.7
+      );
+      b.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI);
+      b.castShadow=true;
+      scene.add(b);
+    }
+  }
+
+  // seeded-ish rng for reproducibility
+  let seed=42;
+  function seededRng(){seed=(seed*16807+0)%2147483647;return(seed/2147483647)-0.5;}
+
+  // TRUNK
+  makeBranch(0,0,0,0,1,0,3.8,0.28,5,seededRng);
+  // Heavy low branches for realism
+  seed=100;makeBranch(0,1.4,0,0.85,0.4,-0.15,2.2,0.15,4,seededRng);
+  seed=200;makeBranch(0,1.4,0,-0.8,0.45,0.2,2.4,0.15,4,seededRng);
+  seed=300;makeBranch(0,0.9,0,0.5,0.3,0.7,1.6,0.11,3,seededRng);
+  seed=400;makeBranch(0,0.9,0,-0.4,0.35,-0.65,1.5,0.11,3,seededRng);
+  seed=500;makeBranch(0,2.2,0,0.2,0.8,0.5,2.0,0.12,3,seededRng);
+
+  // Extra blossom density at canopy
+  for(let i=0;i<80;i++){
+    const a=Math.random()*Math.PI*2;
+    const r=2+Math.random()*3.5;
+    const ht=6.5+Math.random()*4;
+    addBlossomCluster(Math.cos(a)*r,ht,Math.sin(a)*r,0.55+Math.random()*0.5,12+Math.floor(Math.random()*12));
+  }
+
+    // FALLING PETALS — 120 petals with physics
+  const fallingPetals=[];
+  for(let i=0;i<120;i++){
+    const ci=Math.floor(Math.random()*blossomColors.length);
+    const sz=0.055+Math.random()*0.065;
+    const geo=new THREE.SphereGeometry(1,4,3);
+    geo.applyMatrix4(new THREE.Matrix4().makeScale(sz,sz*0.55,sz*0.7));
+    const mat=new THREE.MeshStandardMaterial({
+      color:blossomColors[ci],emissive:blossomColors[ci],
+      emissiveIntensity:0.2,transparent:true,opacity:0.75+Math.random()*0.2
+    });
+    const m=new THREE.Mesh(geo,mat);
+    m.position.set((Math.random()-0.5)*16,Math.random()*16,(Math.random()-0.5)*10);
+    const angle=Math.random()*Math.PI*2;
+    m.userData={
+      vx:Math.cos(angle)*0.005+( Math.random()-0.5)*0.01,
+      vy:-(0.013+Math.random()*0.018),
+      vz:Math.sin(angle)*0.004+(Math.random()-0.5)*0.008,
+      rx:Math.random()*0.03-0.015,
+      rz:Math.random()*0.03-0.015,
+      wobble:Math.random()*Math.PI*2,
+      wobbleSpeed:0.5+Math.random()*1.5,
+      swayAmp:0.003+Math.random()*0.006
+    };
+    scene.add(m);fallingPetals.push(m);
+  }
+
+  // FIREFLIES
+  const ffMat=new THREE.MeshStandardMaterial({color:0x7ee8fa,emissive:0x7ee8fa,emissiveIntensity:3,transparent:true,opacity:0.9});
+  const fireflies=[];
+  for(let i=0;i<30;i++){
+    const m=new THREE.Mesh(new THREE.SphereGeometry(0.045,4,4),ffMat);
+    m.position.set((Math.random()-0.5)*10,0.5+Math.random()*6,(Math.random()-0.5)*8);
+    m.userData={ox:m.position.x,oy:m.position.y,oz:m.position.z,phase:Math.random()*Math.PI*2,speed:0.25+Math.random()*0.6};
+    scene.add(m);fireflies.push(m);
+  }
+
+  // INTERACTIVE DRAG ROTATION
+  let isDragging=false,prevX=0,prevY=0;
+  let rotY=0,rotX=0,targetRotY=0,targetRotX=0;
+  const treeGroup=new THREE.Group();
+  // Move all objects we want to rotate into treeGroup
+  // (Instead, we'll rotate camera azimuth around origin)
+
+  canvas.addEventListener('mousedown',e=>{isDragging=true;prevX=e.clientX;prevY=e.clientY;});
+  canvas.addEventListener('touchstart',e=>{isDragging=true;prevX=e.touches[0].clientX;prevY=e.touches[0].clientY;},{passive:true});
+  window.addEventListener('mouseup',()=>isDragging=false);
+  window.addEventListener('touchend',()=>isDragging=false);
+
+  window.addEventListener('mousemove',e=>{
+    if(isDragging){
+      targetRotY+=(e.clientX-prevX)*0.008;
+      targetRotX+=(e.clientY-prevY)*0.004;
+      targetRotX=Math.max(-0.4,Math.min(0.6,targetRotX));
+      prevX=e.clientX;prevY=e.clientY;
+    } else {
+      // parallax
+      targetRotY+=(((e.clientX/window.innerWidth)-0.5)*0.3-targetRotY)*0.02;
+    }
+  });
+  window.addEventListener('touchmove',e=>{
+    if(isDragging){
+      targetRotY+=(e.touches[0].clientX-prevX)*0.01;
+      targetRotX+=(e.touches[0].clientY-prevY)*0.005;
+      targetRotX=Math.max(-0.4,Math.min(0.6,targetRotX));
+      prevX=e.touches[0].clientX;prevY=e.touches[0].clientY;
+    }
+  },{passive:true});
+
+
+  // MOON INTERACTION
+  const moonEl=document.querySelector('.hero-moon');
+  let moonLit=false;
+  moonEl.addEventListener('mouseenter',()=>{
+    moonEl.classList.add('lit');
+    moon.intensity=5;sakuraGlow.intensity=5;
+  });
+  moonEl.addEventListener('mouseleave',()=>{
+    if(!moonLit){moonEl.classList.remove('lit');moon.intensity=2.2;sakuraGlow.intensity=3.5;}
+  });
+  moonEl.addEventListener('click',()=>{
+    moonLit=!moonLit;
+    moonEl.classList.toggle('lit',moonLit);
+    moon.intensity=moonLit?8:2.2;
+    sakuraGlow.intensity=moonLit?8:3.5;
+    // burst of petals on click
+    fallingPetals.forEach(p=>{p.userData.vy=-(0.02+Math.random()*0.025);});
+    setTimeout(()=>{fallingPetals.forEach(p=>{p.userData.vy=-(0.013+Math.random()*0.018);});},2000);
+  });
+
+  // ANIMATE
+  let t=0;
+  const camRadius=18;
+  function animate(){
+    requestAnimationFrame(animate);t+=0.01;
+
+    // smooth camera orbit
+    rotY+=(targetRotY-rotY)*0.05;
+    rotX+=(targetRotX-rotX)*0.05;
+
+    camera.position.x=Math.sin(rotY)*camRadius;
+    camera.position.z=Math.cos(rotY)*camRadius;
+    camera.position.y=5+rotX*8;
+    camera.lookAt(0,5,0);
+
+    // petal physics
+    fallingPetals.forEach(p=>{
+      const u=p.userData;
+      u.wobble+=u.wobbleSpeed*0.01;
+      p.position.x+=u.vx+Math.sin(u.wobble)*u.swayAmp;
+      p.position.y+=u.vy;
+      p.position.z+=u.vz+Math.cos(u.wobble*0.7)*u.swayAmp*0.5;
+      p.rotation.x+=u.rx;p.rotation.z+=u.rz;
+      if(p.position.y<-0.5){
+        p.position.y=13+Math.random()*5;
+        p.position.x=(Math.random()-0.5)*16;
+        p.position.z=(Math.random()-0.5)*10;
+        p.material.opacity=0.6+Math.random()*0.35;
+      }
+    });
+
+    // fireflies
+    fireflies.forEach((f,i)=>{
+      const ph=f.userData.phase+t*f.userData.speed;
+      f.position.x=f.userData.ox+Math.cos(ph)*1.8;
+      f.position.y=f.userData.oy+Math.sin(ph*0.7)*0.9;
+      f.position.z=f.userData.oz+Math.sin(ph)*1.2;
+      f.material.emissiveIntensity=1.5+Math.sin(t*2.5+i)*1.2;
+    });
+
+    // lights pulse
+    sakuraGlow.intensity=2.8+Math.sin(t*0.7)*0.8;
+    warmFill.intensity=1.8+Math.sin(t*1.1+1)*0.6;
+    lanterns.forEach((l,i)=>{
+      l.userData.light.intensity=2+Math.sin(t*1.3+l.userData.phase)*0.9;
+    });
+
+    // star twinkle
+    stars.material.opacity=0.7+Math.sin(t*1.1)*0.15+Math.cos(t*0.7)*0.1;
+
+    // pool shimmer
+    groundBounce.position.x=Math.sin(t*0.4)*0.8;
+    groundBounce.position.z=2+Math.cos(t*0.3)*0.5;
+
+    renderer.render(scene,camera);
+  }
+  animate();
+}
+
+// DOM PETALS
+function spawnPetals(){
+  const sym=['✿','❀','✾','🌸'];
+  setInterval(()=>{
+    const p=document.createElement('div');p.className='petal';
+    p.textContent=sym[Math.floor(Math.random()*sym.length)];
+    p.style.left=Math.random()*100+'vw';p.style.top='-30px';
+    const dur=12+Math.random()*10;
+    p.style.animationDuration=dur+'s';p.style.animationDelay=Math.random()*2+'s';
+    p.style.fontSize=(0.6+Math.random()*0.8)+'rem';
+    document.body.appendChild(p);
+    setTimeout(()=>p.remove(),(dur+3)*1000);
+  },800);
+}
+
+// SCROLL REVEAL
+const revealObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('vis');});
+},{threshold:0.12});
+document.querySelectorAll(
+  '.chapter-label,.hero-title,.hero-kanji,.hero-subtitle,.h-stat,'+
+  '.garden-heading,.section-eyebrow,.story-line,.vital,.memory-fragment,'+
+  '.forest-title,.forest-sub,.skill-orb,.skill-domain,'+
+  '.realms-heading,.realms-poem,.realm,'+
+  '.seasons-heading,.seasons-poem,.cert-leaf,'+
+  '.tree-glow,.final-title,.final-poem,.contact-runes,.closing-line'
+).forEach(el=>revealObs.observe(el));
+document.querySelectorAll('.skill-orb').forEach((el,i)=>{el.style.transitionDelay=(i*0.06)+'s';});
+document.querySelectorAll('.cert-leaf').forEach((el,i)=>{el.style.transitionDelay=(i*0.1)+'s';});
+document.querySelectorAll('.realm').forEach((el,i)=>{el.style.transitionDelay=(i*0.12)+'s';});
+document.querySelectorAll('.vital').forEach((el,i)=>{el.style.transitionDelay=(i*0.15)+'s';});
+document.querySelectorAll('.h-stat').forEach((el,i)=>{el.style.transitionDelay=(i*0.15)+'s';});
+
+// NAV
+function scrollTo(id){document.querySelector(id).scrollIntoView({behavior:'smooth'});}
+const sections=['#awakening','#memory-garden','#forest','#realms','#seasons','#final-tree'];
+const dots=document.querySelectorAll('.lantern-dot');
+const sectionObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      const idx=sections.indexOf('#'+e.target.id);
+      if(idx>=0){dots.forEach(d=>d.classList.remove('active'));dots[idx]?.classList.add('active');}
+    }
+  });
+},{threshold:0.5});
+sections.forEach(s=>{const el=document.querySelector(s);if(el)sectionObs.observe(el);});
+</script>
+</body>
+</html>
